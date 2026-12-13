@@ -196,6 +196,23 @@ footer p { font-size: 0.72rem; color: var(--dim); }
 .hint em { color: var(--ink); font-style: italic; }
 .hint sub, .hint sup { font-size: 0.7em; }
 
+/* ── Added 12-12 (#346): Long Exposure | Pinhole mode ───────────── */
+/* The body class is the single switch: hidden fields keep their values but
+   compute() ignores them in long mode, so display is never the guard. */
+body.mode-long .pinhole-only,
+body.mode-pinhole .long-only { display: none; }
+.mode-seg { margin-bottom: 1rem; }
+.mode-seg .seg-btn { font-size: 0.95rem; padding: 0.7rem 0.4rem; }
+.long-only.hint { margin-top: 0.2rem; }
+.long-only strong { color: var(--ink); }
+
+.cheat { margin: 0.2rem 0 0.9rem; }
+.cheat summary { cursor: pointer; font-size: 0.8rem; color: var(--dim); }
+.cheat table { width: 100%; margin: 0.6rem 0; border-collapse: collapse; font-size: 0.82rem; }
+.cheat th { text-align: left; color: var(--dim); font-weight: 400; padding: 0.25rem 0; border-bottom: 1px solid var(--line); }
+.cheat td { padding: 0.3rem 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.cheat .hint { margin-top: 0; }
+
 </style>
 </head>
 <body>
@@ -207,6 +224,12 @@ footer p { font-size: 0.72rem; color: var(--dim); }
     <p class="sub">Meter normally &rarr; get your real exposure time, reciprocity included.</p>
   </header>
 
+  <!-- ── Mode: lens + ND, or pinhole (#346) ──────────────────────── -->
+  <div class="seg mode-seg" id="appMode">
+    <button type="button" class="seg-btn active" data-mode="long">Long Exposure</button>
+    <button type="button" class="seg-btn" data-mode="pinhole">Pinhole</button>
+  </div>
+
   <!-- ── 1. The reading ──────────────────────────────────────────── -->
   <section class="card">
     <h2>1 &middot; Your meter reading</h2>
@@ -216,21 +239,30 @@ footer p { font-size: 0.72rem; color: var(--dim); }
         <span>Shutter speed</span>
         <select id="shutter"></select>
       </label>
-      <label class="field">
+      <label class="field pinhole-only">
         <span>At aperture</span>
         <select id="baseAperture"></select>
       </label>
     </div>
 
-    <label class="field">
-      <span>Metered at ISO</span>
-      <input id="meterIso" type="number" min="1" step="1" value="100" inputmode="numeric" />
-    </label>
-    <p class="hint">Whatever your meter or phone app was actually set to.</p>
+    <div class="pinhole-only">
+      <label class="field">
+        <span>Metered at ISO</span>
+        <input id="meterIso" type="number" min="1" step="1" value="100" inputmode="numeric" />
+      </label>
+      <p class="hint">Whatever your meter or phone app was actually set to.</p>
+    </div>
+
+    <p class="hint long-only">
+      Meter at the aperture and ISO you&rsquo;ll shoot, <strong>with the filter off</strong>,
+      then add the filter below. Behind a dark ND most meters read far too short &mdash;
+      light leaking in through the eyepiece swamps them. If you must meter through it,
+      cover the eyepiece.
+    </p>
   </section>
 
   <!-- ── 2. The camera ───────────────────────────────────────────── -->
-  <section class="card">
+  <section class="card pinhole-only">
     <h2>2 &middot; Your camera</h2>
 
     <div class="seg" id="fMode">
@@ -265,15 +297,17 @@ footer p { font-size: 0.72rem; color: var(--dim); }
 
   <!-- ── 3. The medium ───────────────────────────────────────────── -->
   <section class="card">
-    <h2>3 &middot; Your medium</h2>
+    <h2 id="mediumTitle">3 &middot; Your medium</h2>
 
-    <label class="field">
-      <span>Medium ISO</span>
-      <input id="mediumIso" type="number" min="0.1" step="0.1" value="400" inputmode="decimal" />
-    </label>
-    <p class="hint" id="isoNote">Film, paper, X-ray, whatever you're shooting. Paper negatives are often ISO 3&ndash;12.</p>
+    <div class="pinhole-only">
+      <label class="field">
+        <span>Medium ISO</span>
+        <input id="mediumIso" type="number" min="0.1" step="0.1" value="400" inputmode="decimal" />
+      </label>
+      <p class="hint" id="isoNote">Film, paper, X-ray, whatever you're shooting. Paper negatives are often ISO 3&ndash;12.</p>
 
-    <div class="divider"></div>
+      <div class="divider"></div>
+    </div>
 
     <span class="field-label">Reciprocity</span>
     <div class="seg" id="recipMode">
@@ -310,6 +344,18 @@ footer p { font-size: 0.72rem; color: var(--dim); }
     <div id="nonePane" class="hidden">
       <p class="hint">No reciprocity correction &mdash; correct for digital sensors.</p>
     </div>
+
+    <!-- Read-only on purpose: no film list (Wil, 08-16, reaffirmed 12-12). -->
+    <details class="cheat">
+      <summary>Cheat sheet</summary>
+      <table>
+        <tr><th>Film</th><th>Exponent</th><th>Metered 10&nbsp;s &rarr;</th></tr>
+        <tr><td>Ilford HP5 Plus</td><td>1.31</td><td>20&nbsp;s</td></tr>
+        <tr><td>Kentmere Pan 100</td><td>1.26</td><td>18&nbsp;s</td></tr>
+      </table>
+      <p class="hint">From Harman&rsquo;s reciprocity sheet (t<sub>corrected</sub> = t<sub>metered</sub><sup>p</sup>).
+        Type the exponent under &ldquo;I know the exponent&rdquo;. Anything else: check its datasheet.</p>
+    </details>
 
     <div class="divider"></div>
 
@@ -373,6 +419,11 @@ footer p { font-size: 0.72rem; color: var(--dim); }
     [8,  '+8  ·  ND 2.4 / ND256'],
     [9,  '+9  ·  ND 2.7 / ND512'],
     [10, '+10 ·  ND 3.0 / ND1000'],
+    [11, '+11 ·  ND 3.3 / ND2000'],
+    [12, '+12 ·  ND 3.6 / ND4000'],
+    [13, '+13 ·  ND 3.9 / ND8000'],
+    [14, '+14 ·  ND 4.2 / ND16000'],
+    [15, '+15 ·  ND 4.5 / ND32000'],
   ];
 
   // Reciprocity failure only bites once exposures get long; below this the
@@ -385,11 +436,17 @@ footer p { font-size: 0.72rem; color: var(--dim); }
   ['shutter','baseAperture','meterIso','targetF','focal','diameter','derivedF',
    'mediumIso','isoNote','pairFrom','pairTo','derivedP','expo','filter',
    'answer','answerNote','steps','directPane','derivePane','fMode',
-   'recipMode','pairPane','expoPane','nonePane','timerBtn','countdown','wakeNote']
+   'recipMode','pairPane','expoPane','nonePane','timerBtn','countdown','wakeNote',
+   'appMode','mediumTitle']
     .forEach((k) => { els[k] = $(k); });
 
   let fMode = 'direct';
   let recipMode = 'pair';
+  // 'long': a lens and an ND filter. The reading was taken at the aperture and
+  // ISO being shot, so only the filter and reciprocity change it, and the
+  // pinhole fields are IGNORED, not merely hidden (#346, 2026-12-12).
+  // 'pinhole': everything, as before.
+  let appMode = 'long';
 
   // ── Populate ────────────────────────────────────────────────────────────
   SHUTTERS.forEach(([v, label]) => els.shutter.add(new Option(label, String(v))));
@@ -431,18 +488,25 @@ footer p { font-size: 0.72rem; color: var(--dim); }
 
   function compute() {
     const shutter   = parseFloat(els.shutter.value);
-    const baseF     = parseFloat(els.baseAperture.value);
-    const meterIso  = parseFloat(els.meterIso.value);
-    const mediumIso = parseFloat(els.mediumIso.value);
-    const targetF   = currentTargetF();
     const p         = currentExponent();
     const fStops    = parseFloat(els.filter.value);
+    const long      = appMode === 'long';
 
-    const ok = [shutter, baseF, meterIso, mediumIso, targetF, p, fStops].every(Number.isFinite);
-    if (!ok || targetF <= 0 || baseF <= 0 || meterIso <= 0 || mediumIso <= 0 || p < 1) return null;
+    // In long mode the pinhole fields are never read, so a stale or invalid
+    // value left in one can neither change the answer nor blank it.
+    const baseF     = long ? NaN : parseFloat(els.baseAperture.value);
+    const meterIso  = long ? NaN : parseFloat(els.meterIso.value);
+    const mediumIso = long ? NaN : parseFloat(els.mediumIso.value);
+    const targetF   = long ? NaN : currentTargetF();
 
-    const apStops  = apertureStops(baseF, targetF);
-    const isStops  = isoStops(meterIso, mediumIso);
+    if (![shutter, p, fStops].every(Number.isFinite) || p < 1) return null;
+    if (!long) {
+      const ok = [baseF, meterIso, mediumIso, targetF].every(Number.isFinite);
+      if (!ok || targetF <= 0 || baseF <= 0 || meterIso <= 0 || mediumIso <= 0) return null;
+    }
+
+    const apStops  = long ? 0 : apertureStops(baseF, targetF);
+    const isStops  = long ? 0 : isoStops(meterIso, mediumIso);
     const totalStops = apStops + isStops + fStops;
 
     // All light losses combine first; reciprocity is then a function of the
@@ -451,7 +515,7 @@ footer p { font-size: 0.72rem; color: var(--dim); }
     const applies = beforeReciprocity > RECIPROCITY_THRESHOLD_S && p > 1;
     const final = applies ? Math.pow(beforeReciprocity, p) : beforeReciprocity;
 
-    return { shutter, baseF, meterIso, mediumIso, targetF, p, fStops,
+    return { long, shutter, baseF, meterIso, mediumIso, targetF, p, fStops,
              apStops, isStops, totalStops, beforeReciprocity, final, applies };
   }
 
@@ -511,11 +575,14 @@ footer p { font-size: 0.72rem; color: var(--dim); }
       ? `Reciprocity added ${formatSeconds(r.final - r.beforeReciprocity)} on top.`
       : (r.p > 1 ? 'Too short for reciprocity to matter.' : 'No reciprocity correction.');
 
-    const rows = [
-      ['Metered', `${els.shutter.selectedOptions[0].text} @ f/${r.baseF}, ISO ${r.meterIso}`],
-      [`Aperture &rarr; f/${r.targetF.toFixed(0)}`, `${signed(r.apStops)} stops`],
-    ];
-    if (Math.abs(r.isStops) > 0.005) {
+    const shutterText = els.shutter.selectedOptions[0].text;
+    const rows = r.long
+      ? [['Metered', `${shutterText}, filter off`]]
+      : [
+          ['Metered', `${shutterText} @ f/${r.baseF}, ISO ${r.meterIso}`],
+          [`Aperture &rarr; f/${r.targetF.toFixed(0)}`, `${signed(r.apStops)} stops`],
+        ];
+    if (!r.long && Math.abs(r.isStops) > 0.005) {
       rows.push([`ISO ${r.meterIso} &rarr; ${r.mediumIso}`, `${signed(r.isStops)} stops`]);
     }
     if (r.fStops) rows.push(['Filter', `${signed(r.fStops)} stops`]);
@@ -559,13 +626,16 @@ footer p { font-size: 0.72rem; color: var(--dim); }
   })();
 
   function collectState() {
-    const state = { fm: fMode, rm: recipMode };
+    const state = { am: appMode, fm: fMode, rm: recipMode };
     for (const [key, id] of Object.entries(FIELDS)) state[key] = els[id].value;
     return state;
   }
 
   function applyState(state) {
     if (!state) return;
+    // A setup saved before #346 has no mode and was made for pinhole: keep it
+    // a pinhole setup rather than reinterpret it. A fresh page starts in long.
+    applyAppMode(state.am === 'long' ? 'long' : 'pinhole');
     if (state.fm) applyFMode(state.fm);
     if (state.rm) applyRecipMode(state.rm);
     for (const [key, id] of Object.entries(FIELDS)) {
@@ -808,6 +878,15 @@ footer p { font-size: 0.72rem; color: var(--dim); }
       .forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
   }
 
+  function applyAppMode(mode) {
+    appMode = mode === 'pinhole' ? 'pinhole' : 'long';
+    setActive(els.appMode, appMode);
+    document.body.classList.toggle('mode-long', appMode === 'long');
+    document.body.classList.toggle('mode-pinhole', appMode === 'pinhole');
+    els.mediumTitle.innerHTML = appMode === 'long'
+      ? '2 &middot; Film &amp; filter' : '3 &middot; Your medium';
+  }
+
   function applyFMode(mode) {
     fMode = mode;
     setActive(els.fMode, mode);
@@ -832,6 +911,7 @@ footer p { font-size: 0.72rem; color: var(--dim); }
     });
   }
 
+  wireSegments(els.appMode, applyAppMode);
   wireSegments(els.fMode, applyFMode);
   wireSegments(els.recipMode, applyRecipMode);
 
@@ -856,6 +936,7 @@ footer p { font-size: 0.72rem; color: var(--dim); }
   // order here is what stops a fresh page from overwriting a saved setup with
   // its own defaults. The hash wins over storage — an explicit link someone
   // was handed should beat whatever this browser happens to remember.
+  applyAppMode('long');
   applyState(readHash() || loadLocal());
   render();
 
